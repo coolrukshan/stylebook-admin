@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canExportAudit, hasPermission, PERMISSION_KEYS, type PermissionKey } from "./permissions";
+import { apiForms, canExportAudit, hasPermission, PERMISSION_KEYS, type PermissionKey } from "./permissions";
 
 describe("hasPermission", () => {
   it("denies anonymous", () => {
@@ -28,6 +28,10 @@ describe("hasPermission", () => {
     ["audit.view", ["audit.read", "audit:read"]],
     ["engagement.view", ["engagement.read", "engagement:read", "engagement.manage", "engagement:manage"]],
     ["engagement.edit", ["engagement.manage", "engagement:manage"]],
+    ["reports.view", ["reports.read", "reports:read"]],
+    ["tickets.view", ["tickets.read", "tickets:read", "tickets.manage", "tickets:manage"]],
+    ["catalogue.view", ["catalogue.read", "catalogue:read", "catalogue.manage", "catalogue:manage"]],
+    ["announcements.view", ["settings.read", "settings:read", "settings.manage", "settings:manage"]],
   ];
 
   it("has a case for every console key", () => {
@@ -35,7 +39,8 @@ describe("hasPermission", () => {
   });
 
   it.each(cases)("grants %s for each API string", (key, strings) => {
-    for (const p of strings) expect(hasPermission({ role: "admin", permissions: [p] }, key)).toBe(true);
+    const role = key === "reports.view" ? "finance" : "admin"; // role-limited key
+    for (const p of strings) expect(hasPermission({ role, permissions: [p] }, key)).toBe(true);
   });
 
   it.each([
@@ -51,6 +56,10 @@ describe("hasPermission", () => {
     ["engagement.edit", "engagement.write"],
     ["engagement.edit", "engagement.read"],
     ["user.suspend", "users.write"],
+    ["reports.view", "reports.read"], // role "admin": limited to Finance
+    ["tickets.view", "users.read"],
+    ["catalogue.view", "salons.read"],
+    ["announcements.view", "engagement.manage"],
   ] as Array<[PermissionKey, string]>)("does not grant %s for %s", (key, p) => {
     expect(hasPermission({ role: "admin", permissions: [p] }, key)).toBe(false);
   });
@@ -63,5 +72,21 @@ describe("canExportAudit", () => {
     expect(canExportAudit({ role: "finance", permissions: [] })).toBe(false);
     expect(canExportAudit({ role: "support", permissions: ["audit.read"] })).toBe(false);
     expect(canExportAudit(null)).toBe(false);
+  });
+});
+
+describe("role limits", () => {
+  it("keeps financial reports to Finance and Super admin, but not the dashboard", () => {
+    const support = { role: "support", permissions: ["reports.read"] };
+    expect(hasPermission(support, "reports.view")).toBe(false);
+    expect(hasPermission(support, "dashboard.view")).toBe(true);
+    expect(hasPermission({ role: "finance", permissions: [] }, "reports.view")).toBe(false);
+  });
+});
+
+describe("apiForms", () => {
+  it("replaces every dot in the colon form, as the API does", () => {
+    expect(apiForms("partners.accounts.manage")).toEqual(["partners.accounts.manage", "partners:accounts:manage"]);
+    expect(apiForms("search")).toEqual(["search"]);
   });
 });

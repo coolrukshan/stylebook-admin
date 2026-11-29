@@ -9,7 +9,7 @@ const GROUPS = [
   ["Dashboard and search", [["reports.read", "View dashboard and reports"], ["search", "Use global search"]]],
   ["Salon applications", [["applications.read", "View salon applications"], ["applications.decide", "Approve, reject or ask for more information"]]],
   ["Users", [["users.read", "View users"], ["users.suspend", "Suspend and reactivate users"]]],
-  ["Salons", [["salons.read", "View salons"], ["salons.manage", "Suspend, reactivate and feature salons"], ["salons.impersonate", "View the app as a salon"]]],
+  ["Salons", [["salons.read", "View salons"], ["salons.manage", "Suspend, reactivate and feature salons"], ["salons.impersonate", "View the app as a salon"], ["partners.accounts.manage", "Manage salon login accounts"]]],
   ["Payouts", [["payouts.read", "View payout accounts and runs"], ["payouts.manage", "Verify accounts, reveal account numbers and manage payout runs"]]],
   ["Disputes and refunds", [["disputes.read", "View disputes"], ["disputes.decide", "Decide disputes and refunds"]]],
   ["Fees", [["fees.read", "View fees and commission"], ["fees.manage", "Change fees and commission"]]],

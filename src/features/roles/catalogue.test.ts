@@ -6,9 +6,10 @@ import { accessChangeSchema, toAdminRow, adminSchema } from "./schemas";
 const ID = "3f2b8c1e-5d4a-4b6f-9a7e-1c2d3e4f5a6b";
 
 describe("permission catalogue", () => {
-  it("lists the API's 27 permissions once each", () => {
-    expect(PERMISSION_NAMES).toHaveLength(27);
-    expect(new Set(PERMISSION_NAMES).size).toBe(27);
+  it("lists the API's 28 permissions once each", () => {
+    expect(PERMISSION_NAMES).toHaveLength(28);
+    expect(new Set(PERMISSION_NAMES).size).toBe(28);
+    expect(PERMISSION_NAMES).toContain("partners.accounts.manage");
   });
 
   it("covers every string the console itself checks", () => {
@@ -23,6 +24,11 @@ describe("permission catalogue", () => {
     expect(isGranted(["payouts:write"], "payouts.manage")).toBe(true);
     expect(isGranted(["payouts.manage"], "payouts.read")).toBe(false);
     expect(countGranted(["fees:write", "fees.manage", "unknown.perm"])).toBe(1);
+  });
+
+  it("handles the three-part permission", () => {
+    expect(isGranted(["partners:accounts:manage"], "partners.accounts.manage")).toBe(true);
+    expect(applyChanges(["partners:accounts:manage"], [], ["partners.accounts.manage"])).toEqual([]);
   });
 
   it("revokes every spelling and preserves unknown strings", () => {

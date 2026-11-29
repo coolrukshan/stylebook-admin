@@ -22,6 +22,10 @@ export const PERMISSION_KEYS = [
   "audit.view",
   "engagement.view",
   "engagement.edit",
+  "reports.view",
+  "tickets.view",
+  "catalogue.view",
+  "announcements.view",
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
@@ -41,7 +45,8 @@ const WRITE_ALIASES: Record<string, string> = {
 /** Every string that grants an API permission: "users.read" -> ["users.read", "users:read"]. */
 export function apiForms(name: string): readonly string[] {
   const alias = WRITE_ALIASES[name];
-  return [...new Set([name, name.replace(".", ":"), ...(alias ? [alias] : [])])];
+  // The API replaces every dot: "partners.accounts.manage" -> "partners:accounts:manage".
+  return [...new Set([name, name.replaceAll(".", ":"), ...(alias ? [alias] : [])])];
 }
 
 const PAYOUTS_MANAGE = apiForms("payouts.manage");
@@ -68,9 +73,22 @@ export const API_PERMISSIONS: Record<PermissionKey, readonly string[]> = {
   "audit.view": apiForms("audit.read"),
   "engagement.view": [...apiForms("engagement.read"), ...apiForms("engagement.manage")],
   "engagement.edit": apiForms("engagement.manage"),
+  "reports.view": apiForms("reports.read"),
+  "tickets.view": [...apiForms("tickets.read"), ...apiForms("tickets.manage")],
+  "catalogue.view": [...apiForms("catalogue.read"), ...apiForms("catalogue.manage")],
+  "announcements.view": [...apiForms("settings.read"), ...apiForms("settings.manage")],
 };
 
 export const SUPER_ADMIN_ROLE = "super_admin";
+
+/**
+ * Keys the spec limits to certain roles on top of the API string (Super admin
+ * always passes). `reports.read` also opens the dashboard, so the string alone
+ * can't express "Super admin and Finance" for financial reports (A-16).
+ */
+const ROLE_LIMITS: Partial<Record<PermissionKey, readonly string[]>> = {
+  "reports.view": ["finance"],
+};
 
 /** UI convenience and server guard input. The API still enforces everything. */
 export function hasPermission(
@@ -79,6 +97,7 @@ export function hasPermission(
 ): boolean {
   if (!me) return false;
   if (me.role === SUPER_ADMIN_ROLE) return true; // locked to all permissions (A-12)
+  if (ROLE_LIMITS[key] && !ROLE_LIMITS[key].includes(me.role)) return false;
   return API_PERMISSIONS[key].some((p) => me.permissions.includes(p));
 }
 
