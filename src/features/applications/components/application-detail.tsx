@@ -3,7 +3,7 @@ import { StatusPill } from "@/components/sb/status-pill";
 import { formatDateTime } from "@/lib/format/date";
 import { buildTiles, photoIndexes } from "../document-tiles";
 import type { ApplicationDetail as Detail } from "../schemas";
-import { isActionable } from "../status";
+import { allowedActions, WAITING_STATUS } from "../status";
 import { AiCheckPanel } from "./ai-check-panel";
 import { DecisionActions } from "./decision-actions";
 import { DocumentTile } from "./document-viewer";
@@ -11,6 +11,8 @@ import { DocumentTile } from "./document-viewer";
 /** Right card. Server Component; only tiles and actions are client islands. */
 export function ApplicationDetail({ app, nextId }: { app: Detail; nextId: string | null }) {
   const { tiles } = buildTiles(app.documents);
+  const actions = allowedActions(app.status);
+  const waiting = app.status.toLowerCase() === WAITING_STATUS;
   const photos = photoIndexes(app.documents);
   const subtitle = [app.address, `owner ${app.owner_name}`].filter(Boolean).join(" · ");
   const extra = [
@@ -54,8 +56,22 @@ export function ApplicationDetail({ app, nextId }: { app: Detail; nextId: string
         <span>{[app.address, app.city].filter(Boolean).join(", ") || "No address provided"}</span>
       </div>
 
-      {isActionable(app.status) ? (
-        <DecisionActions id={app.id} salon={app.salon_name} nextId={nextId} />
+      {waiting && (
+        <div className="rounded-input border border-line bg-soft p-4 text-sm text-text">
+          <p className="font-semibold">Waiting for the salon to send more information</p>
+          <p className="mt-1 text-muted-foreground">
+            Requested
+            {app.decided_by_name && ` by ${app.decided_by_name}`}
+            {app.decided_at && ` on ${formatDateTime(app.decided_at)}`}
+            {app.reason && ` · ${app.reason}`}
+          </p>
+          <p className="mt-1 text-muted-foreground">Approving or rejecting now decides it without that information.</p>
+        </div>
+      )}
+
+      {actions.length > 0 ? (
+        // Keyed so pending state and errors never carry over to another application.
+        <DecisionActions key={app.id} id={app.id} salon={app.salon_name} nextId={nextId} actions={actions} />
       ) : (
         <p className="text-sm text-muted-foreground">
           Read only.

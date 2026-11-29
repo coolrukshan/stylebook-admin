@@ -19,6 +19,7 @@ vi.mock("../actions", () => ({
 const { toast } = await import("sonner");
 const { DecisionActions } = await import("./decision-actions");
 const { DocumentTile } = await import("./document-viewer");
+const { allowedActions } = await import("../status");
 
 const ok = { ok: true, data: { status: "approved" } };
 const stale = {
@@ -26,10 +27,10 @@ const stale = {
   error: { status: 409, code: "CONFLICT", message: "Already handled.", field: null, requestId: "r1", retryAfterSeconds: null },
 };
 
-function setup(nextId: string | null = "next-1") {
+function setup(nextId: string | null = "next-1", status = "pending") {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <DecisionActions id="app-1" salon="Glow Studio" nextId={nextId} />
+      <DecisionActions id="app-1" salon="Glow Studio" nextId={nextId} actions={allowedActions(status)} />
     </QueryClientProvider>,
   );
 }
@@ -79,6 +80,17 @@ describe("DecisionActions", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Other" }));
     expect(screen.getByRole("button", { name: "Send request" })).toBeDisabled();
     expect(info).not.toHaveBeenCalled();
+  });
+
+  it("offers approve and reject, but no second request, while waiting for information", async () => {
+    reject.mockResolvedValue(ok);
+    setup("next-1", "info_requested");
+    expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Request info" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Documents invalid" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reject application" }));
+    await waitFor(() => expect(reject).toHaveBeenCalledWith("app-1", "Documents invalid", expect.any(String)));
   });
 
   it("has no axe violations", async () => {

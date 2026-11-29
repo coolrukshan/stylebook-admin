@@ -8,10 +8,27 @@ import { cn } from "@/lib/utils";
 import type { ApplicationItem } from "../schemas";
 
 /** Left card. Selection comes from the URL so shared links open the same view. */
-export function ApplicationList({ items, hasMore }: { items: ApplicationItem[]; hasMore: boolean }) {
+export function ApplicationList({
+  items,
+  hasMore,
+  label = "Applications to review",
+  heading,
+  moreHint = "Decide some to see the rest.",
+}: {
+  items: ApplicationItem[];
+  hasMore: boolean;
+  /** Accessible name of the list. */
+  label?: string;
+  /** Visible title, for a list that is not the main queue. */
+  heading?: string;
+  moreHint?: string;
+}) {
   const selected = useSelectedLayoutSegment();
   return (
-    <nav aria-label="Applications to review" className="rounded-card border border-line bg-surface p-2 shadow-card">
+    <nav aria-label={label} className="rounded-card border border-line bg-surface p-2 shadow-card">
+      {heading && (
+        <h2 className="px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{heading}</h2>
+      )}
       <ul className="space-y-1">
         {items.map((a) => {
           const active = selected === a.id;
@@ -40,7 +57,7 @@ export function ApplicationList({ items, hasMore }: { items: ApplicationItem[]; 
       </ul>
       {hasMore && (
         <p className="px-4 py-3 text-xs text-muted-foreground">
-          Showing the first {items.length}. Decide some to see the rest.
+          Showing the first {items.length}. {moreHint}
         </p>
       )}
     </nav>

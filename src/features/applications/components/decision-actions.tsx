@@ -12,16 +12,20 @@ import { Button } from "@/components/ui/button";
 import { TASK_COUNTS_KEY } from "@/features/dashboard/use-task-counts";
 import type { ActionResult } from "@/lib/api/errors";
 import { approveApplication, rejectApplication, requestApplicationInfo } from "../actions";
+import type { DecisionAction } from "../status";
 
 export function DecisionActions({
   id,
   salon,
   nextId,
+  actions,
 }: {
   id: string;
   salon: string;
   /** Next application in the queue, computed on the server. */
   nextId: string | null;
+  /** Decisions the application's status allows. */
+  actions: readonly DecisionAction[];
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -58,25 +62,31 @@ export function DecisionActions({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-3">
-        <Button
-          onClick={approve}
-          disabled={pending}
-          aria-busy={pending}
-          className="h-10 rounded-pill bg-success px-5 text-white hover:bg-success/90"
-        >
-          <Check aria-hidden />
-          Approve
-        </Button>
-        <ReasonDialog
-          {...reasonDialogs.requestInfo(salon)}
-          onConfirm={reasoned(requestApplicationInfo, `Info requested from ${salon}`)}
-          trigger={<Button variant="secondary" className="h-10 rounded-pill px-5" disabled={pending}>Request info</Button>}
-        />
-        <ReasonDialog
-          {...reasonDialogs.rejectSalon(salon)}
-          onConfirm={reasoned(rejectApplication, `${salon} rejected`)}
-          trigger={<Button variant="outline" className="h-10 rounded-pill border-danger px-5 text-danger" disabled={pending}>Reject</Button>}
-        />
+        {actions.includes("approve") && (
+          <Button
+            onClick={approve}
+            disabled={pending}
+            aria-busy={pending}
+            className="h-10 rounded-pill bg-success px-5 text-white hover:bg-success/90"
+          >
+            <Check aria-hidden />
+            Approve
+          </Button>
+        )}
+        {actions.includes("request_info") && (
+          <ReasonDialog
+            {...reasonDialogs.requestInfo(salon)}
+            onConfirm={reasoned(requestApplicationInfo, `Info requested from ${salon}`)}
+            trigger={<Button variant="secondary" className="h-10 rounded-pill px-5" disabled={pending}>Request info</Button>}
+          />
+        )}
+        {actions.includes("reject") && (
+          <ReasonDialog
+            {...reasonDialogs.rejectSalon(salon)}
+            onConfirm={reasoned(rejectApplication, `${salon} rejected`)}
+            trigger={<Button variant="outline" className="h-10 rounded-pill border-danger px-5 text-danger" disabled={pending}>Reject</Button>}
+          />
+        )}
       </div>
       {error && (
         <p role="alert" className="text-sm text-danger">
